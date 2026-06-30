@@ -1,4 +1,4 @@
-# Nectar — Milestone Tracker
+# Pollen — Milestone Tracker
 
 Last updated: 2026-06-30
 
@@ -7,12 +7,12 @@ Last updated: 2026-06-30
 **Goal**: Public repo live, base structure committed.
 
 - [x] Git repo initialized
-- [x] Contract scaffold (NectarBounty.sol, interfaces, helpers)
+- [x] Contract scaffold (PollenBounty.sol, interfaces, helpers)
 - [x] Foundry config + tests
 - [x] Next.js 14 frontend scaffold (create/claim pages, wagmi config)
 - [x] AGENTS.md with contributor rules
 - [x] README.md
-- [ ] GitHub repo created (rocker-zhang/nectar-worldchain)
+- [ ] GitHub repo created (rocker-zhang/pollen)
 - [ ] Branch protection enabled
 - [ ] Forge dependencies installed (`forge install`)
 
@@ -50,7 +50,7 @@ Last updated: 2026-06-30
 ### Tasks
 - [ ] `forge install` — OpenZeppelin + World ID SDK contracts
 - [ ] `forge test` — all unit tests green
-- [ ] Deploy NectarBounty to WorldChain Testnet (chain ID: 4801)
+- [ ] Deploy PollenBounty to WorldChain Testnet (chain ID: 4801)
 - [ ] Update `CONTRACT_ADDRESSES.testnet` in frontend
 - [ ] Integrate `@worldcoin/idkit` widget on claim page
 - [ ] World ID Simulator testing (local + staging app)
@@ -73,7 +73,7 @@ Last updated: 2026-06-30
 **Goal**: Real USDC bounties live. Open source. Community launch.
 
 ### Tasks
-- [ ] Security review of NectarBounty.sol (agent-assisted, cover top risks)
+- [ ] Security review of PollenBounty.sol (agent-assisted, cover top risks)
 - [ ] Deploy to WorldChain Mainnet (chain ID: 480)
 - [ ] Update README with deployed contract addresses
 - [ ] Verify contract on WorldScan
@@ -96,8 +96,8 @@ Last updated: 2026-06-30
 
 | Contract       | Network           | Address |
 |----------------|-------------------|---------|
-| NectarBounty   | WorldChain Testnet | TBD    |
-| NectarBounty   | WorldChain Mainnet | TBD    |
+| PollenBounty   | WorldChain Testnet | TBD    |
+| PollenBounty   | WorldChain Mainnet | TBD    |
 | USDC           | WorldChain Testnet | 0x66c7CF60C6c28a56a3A0ef65B97fE0Ff04a7a6B |
 | USDC           | WorldChain Mainnet | 0x79A02482A880bCE3F13e09Da970dC34db4CD24d1 |
 | World ID       | WorldChain Testnet | 0x469449f251692E0779667583026b5A1E99512157 |

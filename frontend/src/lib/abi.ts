@@ -1,4 +1,4 @@
-export const NECTAR_BOUNTY_ABI = [
+export const POLLEN_BOUNTY_ABI = [
   {
     type: "constructor",
     inputs: [
@@ -53,6 +53,13 @@ export const NECTAR_BOUNTY_ABI = [
         ],
       },
     ],
+  },
+  {
+    type: "function",
+    name: "getBountyNullifier",
+    stateMutability: "view",
+    inputs: [{ name: "bountyId", type: "uint256" }],
+    outputs: [{ name: "", type: "uint256" }],
   },
   {
     type: "function",
