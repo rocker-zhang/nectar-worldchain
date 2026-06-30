@@ -56,6 +56,13 @@ export const NECTAR_BOUNTY_ABI = [
   },
   {
     type: "function",
+    name: "getBountyNullifier",
+    stateMutability: "view",
+    inputs: [{ name: "bountyId", type: "uint256" }],
+    outputs: [{ name: "", type: "uint256" }],
+  },
+  {
+    type: "function",
     name: "topUpBounty",
     stateMutability: "nonpayable",
     inputs: [

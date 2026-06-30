@@ -21,10 +21,26 @@ export default function ClaimPage({ params }: { params: Promise<{ id: string }> 
     args: [bountyId],
   });
 
+  // Fetch the per-bounty externalNullifier so the World ID proof is
+  // scoped to this specific bounty — prevents cross-bounty proof replay.
+  const { data: perBountyNullifier } = useReadContract({
+    address: contracts.nectarBounty,
+    abi: NECTAR_BOUNTY_ABI,
+    functionName: "getBountyNullifier",
+    args: [bountyId],
+  });
+
   const { writeContractAsync: claim, isPending, isSuccess } = useWriteContract();
 
   async function onWorldIdSuccess(result: ISuccessResult) {
     if (!address) return;
+
+    const proofArr = result.proof
+      .replace(/0x/g, "")
+      .match(/.{64}/g)!
+      .map((x: string) => BigInt("0x" + x)) as [
+      bigint, bigint, bigint, bigint, bigint, bigint, bigint, bigint
+    ];
 
     await claim({
       address: contracts.nectarBounty,
@@ -35,12 +51,12 @@ export default function ClaimPage({ params }: { params: Promise<{ id: string }> 
         address,
         BigInt(result.merkle_root),
         BigInt(result.nullifier_hash),
-        result.proof.split(",").map(BigInt) as [bigint, bigint, bigint, bigint, bigint, bigint, bigint, bigint],
+        proofArr,
       ],
     });
   }
 
-  if (!bounty) {
+  if (!bounty || perBountyNullifier === undefined) {
     return (
       <div className="max-w-md mx-auto px-4 py-16 text-center">
         <p className="text-slate-400">Loading bounty...</p>
@@ -48,9 +64,13 @@ export default function ClaimPage({ params }: { params: Promise<{ id: string }> 
     );
   }
 
-  const rewardFormatted = formatUnits(bounty.amountPerReferral, 6);
+  const rewardFormatted   = formatUnits(bounty.amountPerReferral, 6);
   const remainingFormatted = formatUnits(bounty.remainingBudget, 6);
   const isSoldOut = bounty.remainingBudget < bounty.amountPerReferral;
+
+  // IDKit expects action as a string; we encode the per-bounty nullifier so
+  // the proof is cryptographically bound to this bounty.
+  const actionId = `nectar-bounty-${perBountyNullifier.toString()}`;
 
   return (
     <div className="max-w-md mx-auto px-4 py-12">
@@ -75,12 +95,12 @@ export default function ClaimPage({ params }: { params: Promise<{ id: string }> 
         ) : (
           <>
             <p className="text-sm text-slate-500 mb-6">
-              Verify with World ID to prove you're a unique human. One claim per person, per bounty.
+              Verify with World ID to prove you&apos;re a unique human. One claim per person, per bounty.
             </p>
 
             <IDKitWidget
               app_id={WORLD_APP_ID}
-              action={`claim-bounty-${id}`}
+              action={actionId}
               verification_level={VerificationLevel.Orb}
               handleVerify={onWorldIdSuccess}
               onSuccess={() => {}}

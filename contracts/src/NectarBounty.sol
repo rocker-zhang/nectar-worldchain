@@ -23,6 +23,7 @@ contract NectarBounty is ReentrancyGuard {
     error OnlyCreator();
     error BountyPaused();
     error ZeroAmount();
+    error SelfReferral();
 
     // ─── Types ─────────────────────────────────────────────────────────────
     struct Bounty {
@@ -30,7 +31,7 @@ contract NectarBounty is ReentrancyGuard {
         address token;           // USDC address on WorldChain
         uint256 amountPerReferral;
         uint256 remainingBudget;
-        bytes32 descriptionCID;  // IPFS CID of task description
+        bytes32 descriptionCID;  // raw SHA-256 digest (frontend prepends 0x1220 for IPFS CIDv0)
         bool paused;
         uint256 totalClaimed;
         uint256 claimCount;
@@ -40,7 +41,11 @@ contract NectarBounty is ReentrancyGuard {
     IWorldID public immutable worldId;
     address public immutable usdc;
     uint256 public immutable groupId = 1; // Orb-verified group
-    uint256 public immutable externalNullifier;
+
+    // Base nullifier derived from appId + actionId at deploy time.
+    // Per-bounty nullifier = hash(baseNullifier, bountyId) — prevents
+    // cross-bounty nullifierHash correlation (privacy).
+    uint256 public immutable baseNullifier;
 
     uint256 public nextBountyId;
     mapping(uint256 => Bounty) public bounties;
@@ -70,7 +75,7 @@ contract NectarBounty is ReentrancyGuard {
     constructor(IWorldID _worldId, address _usdc, string memory _appId, string memory _actionId) {
         worldId = _worldId;
         usdc = _usdc;
-        externalNullifier = abi.encodePacked(abi.encodePacked(_appId).hashToField(), _actionId).hashToField();
+        baseNullifier = abi.encodePacked(abi.encodePacked(_appId).hashToField(), _actionId).hashToField();
     }
 
     // ─── Creator actions ───────────────────────────────────────────────────
@@ -100,10 +105,12 @@ contract NectarBounty is ReentrancyGuard {
         emit BountyCreated(bountyId, msg.sender, amountPerReferral, totalBudget, descriptionCID);
     }
 
-    /// @notice Add more budget to an existing bounty
+    /// @notice Creator adds more budget to their bounty
     function topUpBounty(uint256 bountyId, uint256 amount) external nonReentrant {
         Bounty storage b = bounties[bountyId];
         if (b.creator == address(0)) revert InvalidBounty();
+        // Restricted to creator — prevents third parties from reopening a paused bounty
+        if (b.creator != msg.sender) revert OnlyCreator();
         if (amount == 0) revert ZeroAmount();
 
         b.remainingBudget += amount;
@@ -118,8 +125,9 @@ contract NectarBounty is ReentrancyGuard {
         if (b.creator != msg.sender) revert OnlyCreator();
 
         uint256 amount = b.remainingBudget;
-        b.remainingBudget = 0;
+        if (amount == 0) revert ZeroAmount();
 
+        b.remainingBudget = 0;
         IERC20(usdc).safeTransfer(msg.sender, amount);
 
         emit BountyWithdrawn(bountyId, amount);
@@ -136,11 +144,11 @@ contract NectarBounty is ReentrancyGuard {
     // ─── Referrer actions ──────────────────────────────────────────────────
 
     /// @notice Claim referral reward — requires World ID proof of unique humanity
-    /// @param bountyId     The bounty to claim from
-    /// @param referrer     Address to receive the USDC reward
-    /// @param root         World ID merkle root
+    /// @param bountyId      The bounty to claim from
+    /// @param referrer      Address to receive the USDC reward (must differ from caller)
+    /// @param root          World ID merkle root
     /// @param nullifierHash Unique per-action nullifier (prevents double-claim)
-    /// @param proof        ZK proof bytes
+    /// @param proof         ZK proof bytes
     function claimReferral(
         uint256 bountyId,
         address referrer,
@@ -148,11 +156,18 @@ contract NectarBounty is ReentrancyGuard {
         uint256 nullifierHash,
         uint256[8] calldata proof
     ) external nonReentrant {
+        // Prevent self-referral — caller cannot pay themselves
+        if (referrer == msg.sender || referrer == address(0)) revert SelfReferral();
+
         Bounty storage b = bounties[bountyId];
         if (b.creator == address(0)) revert InvalidBounty();
         if (b.paused) revert BountyPaused();
         if (b.remainingBudget < b.amountPerReferral) revert InsufficientBudget();
         if (claimed[nullifierHash][bountyId]) revert AlreadyClaimed();
+
+        // Derive a per-bounty nullifier so the same human's proofs across different
+        // bounties are not linkable via the same nullifierHash.
+        uint256 perBountyNullifier = abi.encodePacked(baseNullifier, bountyId).hashToField();
 
         // Verify the World ID proof on-chain
         worldId.verifyProof(
@@ -160,10 +175,11 @@ contract NectarBounty is ReentrancyGuard {
             groupId,
             abi.encodePacked(referrer).hashToField(),
             nullifierHash,
-            externalNullifier,
+            perBountyNullifier,
             proof
         );
 
+        // CEI: update all state before the external USDC transfer
         claimed[nullifierHash][bountyId] = true;
         b.remainingBudget -= b.amountPerReferral;
         b.totalClaimed += b.amountPerReferral;
@@ -182,5 +198,11 @@ contract NectarBounty is ReentrancyGuard {
 
     function hasClaimed(uint256 nullifierHash, uint256 bountyId) external view returns (bool) {
         return claimed[nullifierHash][bountyId];
+    }
+
+    /// @notice Returns the per-bounty external nullifier — frontend must use this
+    ///         as the `action` parameter when generating a World ID proof.
+    function getBountyNullifier(uint256 bountyId) external view returns (uint256) {
+        return abi.encodePacked(baseNullifier, bountyId).hashToField();
     }
 }

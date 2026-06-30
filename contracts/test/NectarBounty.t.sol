@@ -30,21 +30,24 @@ contract NectarBountyTest is Test {
     ERC20Mock public usdc;
     MockWorldID public worldId;
 
-    address creator = address(0x1);
+    address creator  = address(0x1);
     address referrer = address(0x2);
+    address claimer  = address(0x3); // person calling claimReferral (different from referrer)
 
-    uint256 constant AMOUNT_PER_REFERRAL = 5e6; // 5 USDC
-    uint256 constant TOTAL_BUDGET = 100e6;       // 100 USDC
+    uint256 constant AMOUNT_PER_REFERRAL = 5e6;   // 5 USDC
+    uint256 constant TOTAL_BUDGET        = 100e6;  // 100 USDC
 
     function setUp() public {
-        usdc = new ERC20Mock();
+        usdc    = new ERC20Mock();
         worldId = new MockWorldID();
-        bounty = new NectarBounty(worldId, address(usdc), "app_test", "referral");
+        bounty  = new NectarBounty(worldId, address(usdc), "app_test", "referral");
 
         usdc.mint(creator, TOTAL_BUDGET * 10);
         vm.prank(creator);
         usdc.approve(address(bounty), type(uint256).max);
     }
+
+    // ── createBounty ──────────────────────────────────────────────────────
 
     function test_CreateBounty() public {
         vm.prank(creator);
@@ -57,11 +60,27 @@ contract NectarBountyTest is Test {
         assertEq(usdc.balanceOf(address(bounty)), TOTAL_BUDGET);
     }
 
+    function test_CreateBountyZeroAmountReverts() public {
+        vm.prank(creator);
+        vm.expectRevert(NectarBounty.ZeroAmount.selector);
+        bounty.createBounty(0, TOTAL_BUDGET, bytes32(0));
+    }
+
+    function test_CreateBountyBudgetSmallerThanRewardReverts() public {
+        vm.prank(creator);
+        vm.expectRevert(NectarBounty.ZeroAmount.selector);
+        bounty.createBounty(AMOUNT_PER_REFERRAL, AMOUNT_PER_REFERRAL - 1, bytes32(0));
+    }
+
+    // ── claimReferral ─────────────────────────────────────────────────────
+
     function test_ClaimReferral() public {
         vm.prank(creator);
         uint256 id = bounty.createBounty(AMOUNT_PER_REFERRAL, TOTAL_BUDGET, bytes32(0));
 
         uint256[8] memory proof;
+        // claimer != referrer — valid
+        vm.prank(claimer);
         bounty.claimReferral(id, referrer, 0, 1234, proof);
 
         assertEq(usdc.balanceOf(referrer), AMOUNT_PER_REFERRAL);
@@ -73,10 +92,32 @@ contract NectarBountyTest is Test {
         uint256 id = bounty.createBounty(AMOUNT_PER_REFERRAL, TOTAL_BUDGET, bytes32(0));
 
         uint256[8] memory proof;
+        vm.prank(claimer);
         bounty.claimReferral(id, referrer, 0, 1234, proof);
 
         vm.expectRevert(NectarBounty.AlreadyClaimed.selector);
+        vm.prank(claimer);
         bounty.claimReferral(id, referrer, 0, 1234, proof);
+    }
+
+    function test_SelfReferralReverts() public {
+        vm.prank(creator);
+        uint256 id = bounty.createBounty(AMOUNT_PER_REFERRAL, TOTAL_BUDGET, bytes32(0));
+
+        uint256[8] memory proof;
+        // claimer tries to pay themselves
+        vm.prank(referrer);
+        vm.expectRevert(NectarBounty.SelfReferral.selector);
+        bounty.claimReferral(id, referrer, 0, 9999, proof);
+    }
+
+    function test_ZeroAddressReferrerReverts() public {
+        vm.prank(creator);
+        uint256 id = bounty.createBounty(AMOUNT_PER_REFERRAL, TOTAL_BUDGET, bytes32(0));
+
+        uint256[8] memory proof;
+        vm.expectRevert(NectarBounty.SelfReferral.selector);
+        bounty.claimReferral(id, address(0), 0, 9999, proof);
     }
 
     function test_InvalidProofReverts() public {
@@ -86,8 +127,37 @@ contract NectarBountyTest is Test {
 
         uint256[8] memory proof;
         vm.expectRevert("InvalidProof");
+        vm.prank(claimer);
         bounty.claimReferral(id, referrer, 0, 9999, proof);
     }
+
+    function test_PausePreventsClam() public {
+        vm.prank(creator);
+        uint256 id = bounty.createBounty(AMOUNT_PER_REFERRAL, TOTAL_BUDGET, bytes32(0));
+
+        vm.prank(creator);
+        bounty.togglePause(id);
+
+        uint256[8] memory proof;
+        vm.expectRevert(NectarBounty.BountyPaused.selector);
+        vm.prank(claimer);
+        bounty.claimReferral(id, referrer, 0, 1234, proof);
+    }
+
+    function test_InsufficientBudgetReverts() public {
+        vm.prank(creator);
+        uint256 id = bounty.createBounty(AMOUNT_PER_REFERRAL, AMOUNT_PER_REFERRAL, bytes32(0));
+
+        uint256[8] memory proof;
+        vm.prank(claimer);
+        bounty.claimReferral(id, referrer, 0, 1, proof);
+
+        vm.expectRevert(NectarBounty.InsufficientBudget.selector);
+        vm.prank(claimer);
+        bounty.claimReferral(id, address(0x4), 0, 2, proof);
+    }
+
+    // ── withdrawBudget ────────────────────────────────────────────────────
 
     function test_WithdrawBudget() public {
         vm.prank(creator);
@@ -100,26 +170,58 @@ contract NectarBountyTest is Test {
         assertEq(bounty.getBounty(id).remainingBudget, 0);
     }
 
-    function test_PausePreventsClam() public {
+    function test_WithdrawAlreadyEmptyReverts() public {
         vm.prank(creator);
         uint256 id = bounty.createBounty(AMOUNT_PER_REFERRAL, TOTAL_BUDGET, bytes32(0));
 
         vm.prank(creator);
-        bounty.togglePause(id);
+        bounty.withdrawBudget(id);
 
-        uint256[8] memory proof;
-        vm.expectRevert(NectarBounty.BountyPaused.selector);
-        bounty.claimReferral(id, referrer, 0, 1234, proof);
+        vm.prank(creator);
+        vm.expectRevert(NectarBounty.ZeroAmount.selector);
+        bounty.withdrawBudget(id);
     }
 
-    function test_InsufficientBudgetReverts() public {
+    function test_WithdrawNonCreatorReverts() public {
         vm.prank(creator);
-        uint256 id = bounty.createBounty(AMOUNT_PER_REFERRAL, AMOUNT_PER_REFERRAL, bytes32(0));
+        uint256 id = bounty.createBounty(AMOUNT_PER_REFERRAL, TOTAL_BUDGET, bytes32(0));
 
-        uint256[8] memory proof;
-        bounty.claimReferral(id, referrer, 0, 1, proof);
+        vm.prank(referrer);
+        vm.expectRevert(NectarBounty.OnlyCreator.selector);
+        bounty.withdrawBudget(id);
+    }
 
-        vm.expectRevert(NectarBounty.InsufficientBudget.selector);
-        bounty.claimReferral(id, address(0x3), 0, 2, proof);
+    // ── topUpBounty ───────────────────────────────────────────────────────
+
+    function test_TopUpBountyCreatorOnly() public {
+        vm.prank(creator);
+        uint256 id = bounty.createBounty(AMOUNT_PER_REFERRAL, TOTAL_BUDGET, bytes32(0));
+
+        usdc.mint(referrer, TOTAL_BUDGET);
+        vm.prank(referrer);
+        usdc.approve(address(bounty), type(uint256).max);
+
+        // Non-creator should be rejected
+        vm.prank(referrer);
+        vm.expectRevert(NectarBounty.OnlyCreator.selector);
+        bounty.topUpBounty(id, TOTAL_BUDGET);
+    }
+
+    function test_TopUpBountyCreatorSucceeds() public {
+        vm.prank(creator);
+        uint256 id = bounty.createBounty(AMOUNT_PER_REFERRAL, TOTAL_BUDGET, bytes32(0));
+
+        vm.prank(creator);
+        bounty.topUpBounty(id, TOTAL_BUDGET);
+
+        assertEq(bounty.getBounty(id).remainingBudget, TOTAL_BUDGET * 2);
+    }
+
+    // ── getBountyNullifier ────────────────────────────────────────────────
+
+    function test_PerBountyNullifersDiffer() public {
+        uint256 n0 = bounty.getBountyNullifier(0);
+        uint256 n1 = bounty.getBountyNullifier(1);
+        assertTrue(n0 != n1, "per-bounty nullifiers must differ");
     }
 }
