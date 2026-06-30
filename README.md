@@ -1,10 +1,10 @@
-# Nectar — Sybil-Resistant Referral Bounties on WorldChain
+# Pollen — Sybil-Resistant Referral Bounties on WorldChain
 
 Newsletter referral programs, rebuilt on-chain. No platform fees, no unilateral rule changes, no bots.
 
 ## Why
 
-Platforms like Beehiiv charge 30% and can change referral rates without notice. Sybil attacks (one person, 100 fake emails) drain budgets with no recourse. Nectar fixes both:
+Platforms like Beehiiv charge 30% and can change referral rates without notice. Sybil attacks (one person, 100 fake emails) drain budgets with no recourse. Pollen fixes both:
 
 - **Rules locked in a smart contract** — no one can change the bounty terms after creation
 - **World ID proof** — one real human = one claim, per bounty. Bots and multi-account farmers are excluded at the protocol level
@@ -37,7 +37,7 @@ Creator                    Referrer                     Smart Contract
 
 ## Contract
 
-**`NectarBounty.sol`** — core escrow + verification logic
+**`PollenBounty.sol`** — core escrow + verification logic
 
 ```solidity
 // Creator: lock USDC and set reward rules

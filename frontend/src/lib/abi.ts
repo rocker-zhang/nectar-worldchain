@@ -1,4 +1,4 @@
-export const NECTAR_BOUNTY_ABI = [
+export const POLLEN_BOUNTY_ABI = [
   {
     type: "constructor",
     inputs: [

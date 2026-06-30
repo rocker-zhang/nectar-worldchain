@@ -43,11 +43,11 @@ export const wagmiConfig = createConfig({
 
 export const CONTRACT_ADDRESSES = {
   testnet: {
-    nectarBounty: process.env.NEXT_PUBLIC_CONTRACT_TESTNET as `0x${string}`,
+    pollenBounty: process.env.NEXT_PUBLIC_CONTRACT_TESTNET as `0x${string}`,
     usdc: "0x66c7CF60C6c28a56a3A0ef65B97fE0Ff04a7a6B" as `0x${string}`,
   },
   mainnet: {
-    nectarBounty: process.env.NEXT_PUBLIC_CONTRACT_MAINNET as `0x${string}`,
+    pollenBounty: process.env.NEXT_PUBLIC_CONTRACT_MAINNET as `0x${string}`,
     // Verified against WorldChain bridge registry 2024
     usdc: "0x79A02482A880bCE3F13e09Da970dC34db4CD24d1" as `0x${string}`,
   },

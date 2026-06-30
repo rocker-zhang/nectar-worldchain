@@ -1,7 +1,7 @@
 @~/.claude/shared/pr-flow.md
 @~/.claude/shared/polling.md
 
-# Nectar WorldChain — Agent Instructions
+# Pollen WorldChain — Agent Instructions
 
 Open-source, MIT-licensed. Owner mode: rocker-zhang.
 
@@ -13,7 +13,7 @@ No Co-Authored-By: Claude lines. No "AI" anywhere in commit messages or PR body.
 
 ## Repo structure
 
-- `contracts/` — Solidity + Foundry (NectarBounty.sol, tests, deploy scripts)
+- `contracts/` — Solidity + Foundry (PollenBounty.sol, tests, deploy scripts)
 - `frontend/` — Next.js 14 + wagmi + @worldcoin/idkit
 - `docs/` — milestones, architecture notes
 

@@ -3,11 +3,11 @@ import { Providers } from "./providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Nectar — Sybil-Resistant Referral Bounties",
+  title: "Pollen — Sybil-Resistant Referral Bounties",
   description:
     "Newsletter referral rewards locked on-chain, protected by World ID. No platform fees. No rule changes. No bots.",
   openGraph: {
-    title: "Nectar — Referral Bounties on WorldChain",
+    title: "Pollen — Referral Bounties on WorldChain",
     description: "Lock USDC rewards on-chain. Referrers claim with World ID proof.",
   },
 };

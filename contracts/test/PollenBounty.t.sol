@@ -2,7 +2,7 @@
 pragma solidity ^0.8.24;
 
 import {Test, console2} from "forge-std/Test.sol";
-import {NectarBounty} from "../src/NectarBounty.sol";
+import {PollenBounty} from "../src/PollenBounty.sol";
 import {IWorldID} from "../src/interfaces/IWorldID.sol";
 import {ERC20Mock} from "@openzeppelin/contracts/mocks/token/ERC20Mock.sol";
 
@@ -25,8 +25,8 @@ contract MockWorldID is IWorldID {
     }
 }
 
-contract NectarBountyTest is Test {
-    NectarBounty public bounty;
+contract PollenBountyTest is Test {
+    PollenBounty public bounty;
     ERC20Mock public usdc;
     MockWorldID public worldId;
 
@@ -40,7 +40,7 @@ contract NectarBountyTest is Test {
     function setUp() public {
         usdc    = new ERC20Mock();
         worldId = new MockWorldID();
-        bounty  = new NectarBounty(worldId, address(usdc), "app_test", "referral");
+        bounty  = new PollenBounty(worldId, address(usdc), "app_test", "referral");
 
         usdc.mint(creator, TOTAL_BUDGET * 10);
         vm.prank(creator);
@@ -53,7 +53,7 @@ contract NectarBountyTest is Test {
         vm.prank(creator);
         uint256 id = bounty.createBounty(AMOUNT_PER_REFERRAL, TOTAL_BUDGET, bytes32(0));
 
-        NectarBounty.Bounty memory b = bounty.getBounty(id);
+        PollenBounty.Bounty memory b = bounty.getBounty(id);
         assertEq(b.creator, creator);
         assertEq(b.amountPerReferral, AMOUNT_PER_REFERRAL);
         assertEq(b.remainingBudget, TOTAL_BUDGET);
@@ -62,13 +62,13 @@ contract NectarBountyTest is Test {
 
     function test_CreateBountyZeroAmountReverts() public {
         vm.prank(creator);
-        vm.expectRevert(NectarBounty.ZeroAmount.selector);
+        vm.expectRevert(PollenBounty.ZeroAmount.selector);
         bounty.createBounty(0, TOTAL_BUDGET, bytes32(0));
     }
 
     function test_CreateBountyBudgetSmallerThanRewardReverts() public {
         vm.prank(creator);
-        vm.expectRevert(NectarBounty.ZeroAmount.selector);
+        vm.expectRevert(PollenBounty.ZeroAmount.selector);
         bounty.createBounty(AMOUNT_PER_REFERRAL, AMOUNT_PER_REFERRAL - 1, bytes32(0));
     }
 
@@ -95,7 +95,7 @@ contract NectarBountyTest is Test {
         vm.prank(claimer);
         bounty.claimReferral(id, referrer, 0, 1234, proof);
 
-        vm.expectRevert(NectarBounty.AlreadyClaimed.selector);
+        vm.expectRevert(PollenBounty.AlreadyClaimed.selector);
         vm.prank(claimer);
         bounty.claimReferral(id, referrer, 0, 1234, proof);
     }
@@ -107,7 +107,7 @@ contract NectarBountyTest is Test {
         uint256[8] memory proof;
         // claimer tries to pay themselves
         vm.prank(referrer);
-        vm.expectRevert(NectarBounty.SelfReferral.selector);
+        vm.expectRevert(PollenBounty.SelfReferral.selector);
         bounty.claimReferral(id, referrer, 0, 9999, proof);
     }
 
@@ -116,7 +116,7 @@ contract NectarBountyTest is Test {
         uint256 id = bounty.createBounty(AMOUNT_PER_REFERRAL, TOTAL_BUDGET, bytes32(0));
 
         uint256[8] memory proof;
-        vm.expectRevert(NectarBounty.SelfReferral.selector);
+        vm.expectRevert(PollenBounty.SelfReferral.selector);
         bounty.claimReferral(id, address(0), 0, 9999, proof);
     }
 
@@ -139,7 +139,7 @@ contract NectarBountyTest is Test {
         bounty.togglePause(id);
 
         uint256[8] memory proof;
-        vm.expectRevert(NectarBounty.BountyPaused.selector);
+        vm.expectRevert(PollenBounty.BountyPaused.selector);
         vm.prank(claimer);
         bounty.claimReferral(id, referrer, 0, 1234, proof);
     }
@@ -152,7 +152,7 @@ contract NectarBountyTest is Test {
         vm.prank(claimer);
         bounty.claimReferral(id, referrer, 0, 1, proof);
 
-        vm.expectRevert(NectarBounty.InsufficientBudget.selector);
+        vm.expectRevert(PollenBounty.InsufficientBudget.selector);
         vm.prank(claimer);
         bounty.claimReferral(id, address(0x4), 0, 2, proof);
     }
@@ -178,7 +178,7 @@ contract NectarBountyTest is Test {
         bounty.withdrawBudget(id);
 
         vm.prank(creator);
-        vm.expectRevert(NectarBounty.ZeroAmount.selector);
+        vm.expectRevert(PollenBounty.ZeroAmount.selector);
         bounty.withdrawBudget(id);
     }
 
@@ -187,7 +187,7 @@ contract NectarBountyTest is Test {
         uint256 id = bounty.createBounty(AMOUNT_PER_REFERRAL, TOTAL_BUDGET, bytes32(0));
 
         vm.prank(referrer);
-        vm.expectRevert(NectarBounty.OnlyCreator.selector);
+        vm.expectRevert(PollenBounty.OnlyCreator.selector);
         bounty.withdrawBudget(id);
     }
 
@@ -203,7 +203,7 @@ contract NectarBountyTest is Test {
 
         // Non-creator should be rejected
         vm.prank(referrer);
-        vm.expectRevert(NectarBounty.OnlyCreator.selector);
+        vm.expectRevert(PollenBounty.OnlyCreator.selector);
         bounty.topUpBounty(id, TOTAL_BUDGET);
     }
 

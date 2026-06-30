@@ -4,7 +4,7 @@ export default function Home() {
   return (
     <main className="max-w-4xl mx-auto px-4 py-16">
       <div className="text-center mb-16">
-        <h1 className="text-5xl font-bold text-amber-600 mb-4">Nectar</h1>
+        <h1 className="text-5xl font-bold text-amber-600 mb-4">Pollen</h1>
         <p className="text-xl text-slate-600 mb-2">
           Newsletter referral bounties. On-chain. Sybil-proof.
         </p>
@@ -54,7 +54,7 @@ export default function Home() {
 
       <p className="text-center text-xs text-slate-400 mt-16">
         Open source · MIT License ·{" "}
-        <a href="https://github.com/rocker-zhang/nectar-worldchain" className="underline">
+        <a href="https://github.com/rocker-zhang/pollen" className="underline">
           GitHub
         </a>
       </p>

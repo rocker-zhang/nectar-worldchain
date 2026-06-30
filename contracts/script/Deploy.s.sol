@@ -2,10 +2,10 @@
 pragma solidity ^0.8.24;
 
 import {Script, console2} from "forge-std/Script.sol";
-import {NectarBounty} from "../src/NectarBounty.sol";
+import {PollenBounty} from "../src/PollenBounty.sol";
 import {IWorldID} from "../src/interfaces/IWorldID.sol";
 
-contract DeployNectarBounty is Script {
+contract DeployPollenBounty is Script {
     // WorldChain testnet (Sepolia) addresses
     address constant WORLDID_TESTNET = 0x469449f251692E0779667583026b5A1E99512157;
     address constant USDC_TESTNET    = 0x66c7CF60C6c28a56a3A0ef65B97fE0Ff04a7a6B;
@@ -24,14 +24,14 @@ contract DeployNectarBounty is Script {
 
         vm.startBroadcast(deployerKey);
 
-        NectarBounty bounty = new NectarBounty(
+        PollenBounty bounty = new PollenBounty(
             IWorldID(worldIdAddr),
             usdcAddr,
             appId,
             "referral-claim"
         );
 
-        console2.log("NectarBounty deployed at:", address(bounty));
+        console2.log("PollenBounty deployed at:", address(bounty));
         console2.log("Network:", isMainnet ? "WorldChain Mainnet" : "WorldChain Testnet");
 
         vm.stopBroadcast();

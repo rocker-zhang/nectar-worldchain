@@ -7,11 +7,11 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 import {IWorldID} from "./interfaces/IWorldID.sol";
 import {ByteHasher} from "./helpers/ByteHasher.sol";
 
-/// @title NectarBounty
+/// @title PollenBounty
 /// @notice Sybil-resistant referral bounty escrow for newsletter creators.
 ///         Bounty creators lock USDC; referrers claim per-referral rewards
 ///         by proving unique humanity via World ID.
-contract NectarBounty is ReentrancyGuard {
+contract PollenBounty is ReentrancyGuard {
     using SafeERC20 for IERC20;
     using ByteHasher for bytes;
 

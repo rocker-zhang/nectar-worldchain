@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useAccount, useWriteContract, useWaitForTransactionReceipt } from "wagmi";
 import { parseUnits } from "viem";
-import { NECTAR_BOUNTY_ABI, ERC20_ABI } from "@/lib/abi";
+import { POLLEN_BOUNTY_ABI, ERC20_ABI } from "@/lib/abi";
 import { CONTRACT_ADDRESSES, IS_MAINNET } from "@/lib/config";
 
 const contracts = IS_MAINNET ? CONTRACT_ADDRESSES.mainnet : CONTRACT_ADDRESSES.testnet;
@@ -36,13 +36,13 @@ export default function CreateBountyPage() {
       address: contracts.usdc,
       abi: ERC20_ABI,
       functionName: "approve",
-      args: [contracts.nectarBounty, totalBudgetUnits],
+      args: [contracts.pollenBounty, totalBudgetUnits],
     });
 
     setStep("create");
     await createBounty({
-      address: contracts.nectarBounty,
-      abi: NECTAR_BOUNTY_ABI,
+      address: contracts.pollenBounty,
+      abi: POLLEN_BOUNTY_ABI,
       functionName: "createBounty",
       args: [amountPerReferralUnits, totalBudgetUnits, "0x" + "0".repeat(64) as `0x${string}`],
     });
